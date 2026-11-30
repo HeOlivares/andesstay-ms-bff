@@ -5,6 +5,8 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import java.util.Arrays;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -36,16 +38,36 @@ public class AppConfig {
 	}
 
 	@Bean
-	WebMvcConfigurer corsConfigurer() {
+	WebMvcConfigurer corsConfigurer(@Value("${app.cors.allowed-origins}") String allowedOrigins) {
+		String[] origins = parseAllowedOrigins(allowedOrigins);
 		return new WebMvcConfigurer() {
 			@Override
 			public void addCorsMappings(CorsRegistry registry) {
 				registry.addMapping("/api/**")
-						.allowedOrigins("http://localhost:4200")
-						.allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+						.allowedOrigins(origins)
+						.allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
 						.allowedHeaders("Authorization", "Content-Type")
-						.allowCredentials(true);
+						.allowCredentials(false);
 			}
 		};
+	}
+
+	static String[] parseAllowedOrigins(String configured) {
+		if (configured == null || configured.isBlank()) {
+			throw new IllegalArgumentException("app.cors.allowed-origins must not be blank");
+		}
+		String[] origins = Arrays.stream(configured.split(","))
+				.map(String::trim)
+				.filter(origin -> !origin.isEmpty())
+				.toArray(String[]::new);
+		if (origins.length == 0) {
+			throw new IllegalArgumentException("app.cors.allowed-origins must not be blank");
+		}
+		for (String origin : origins) {
+			if (origin.indexOf('*') >= 0) {
+				throw new IllegalArgumentException("CORS origin must not contain '*'");
+			}
+		}
+		return origins;
 	}
 }
