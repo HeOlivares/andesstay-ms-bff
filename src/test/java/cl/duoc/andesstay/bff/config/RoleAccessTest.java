@@ -67,7 +67,7 @@ class RoleAccessTest {
 	@CsvSource({
 			"Admin,200",
 			"Operador,200",
-			"Cliente,403",
+			"Cliente,200",
 			"Auditor,403"
 	})
 	void catalogRead(String role, int expected) throws Exception {
